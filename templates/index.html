@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maternal Health Risk Prediction</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="75" cy="75" r="1" fill="rgba(255,255,255,0.1)"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            opacity: 0.1;
+        }
+        
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 15px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .nav-tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #6c757d;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-tab.active {
+            background: white;
+            color: #3498db;
+            border-bottom: 3px solid #3498db;
+        }
+        
+        .nav-tab:hover {
+            background: #e9ecef;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 40px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            position: relative;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: #fafafa;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+        
+        .form-group .help-text {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        
+        .submit-btn {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+            padding: 18px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(46, 204, 113, 0.3);
+        }
+        
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+        
+        .submit-btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .result {
+            display: none;
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 5px solid #3498db;
+            background: #f8f9fa;
+            animation: slideIn 0.5s ease;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result.low-risk {
+            border-left-color: #2ecc71;
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+        }
+        
+        .result.medium-risk {
+            border-left-color: #f39c12;
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+        }
+        
+        .result.high-risk {
+            border-left-color: #e74c3c;
+            background: linear-gradient(135deg, #f8d7da, #fab1a0);
+        }
+        
+        .result h3 {
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        .result-plot {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .result-plot img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .interpretation {
+            background: rgba(255,255,255,0.8);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        
+        .quick-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .quick-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 20px;
+            background: #3498db;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .quick-link:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        .info-section {
+            background: #e8f4fd;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .info-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .info-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .info-card h4 {
+            color: #3498db;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .quick-links {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-heartbeat"></i> Maternal Health Risk Prediction</h1>
+            <p>AI-powered assessment for comprehensive prenatal care planning</p>
+        </div>
+        
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('prediction')">
+                <i class="fas fa-calculator"></i> Risk Assessment
+            </button>
+            <button class="nav-tab" onclick="showTab('information')">
+                <i class="fas fa-info-circle"></i> Information
+            </button>
+        </div>
+        
+        <div id="prediction" class="tab-content active">
+            <form id="predictionForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="age"><i class="fas fa-birthday-cake"></i> Age (years)</label>
+                        <input type="number" id="age" name="age" min="15" max="50" step="0.1" value="28" required>
+                        <div class="help-text">Maternal age at time of assessment</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="height"><i class="fas fa-ruler-vertical"></i> Height (cm)</label>
+                        <input type="number" id="height" name="height" min="140" max="200" step="0.1" value="162" required>
+                        <div class="help-text">Height in centimeters</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="weight"><i class="fas fa-weight"></i> Weight (kg)</label>
+                        <input type="number" id="weight" name="weight" min="35" max="150" step="0.1" value="65" required>
+                        <div class="help-text">Current weight in kilograms</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="bmi"><i class="fas fa-chart-line"></i> BMI</label>
+                        <input type="number" id="bmi" name="bmi" min="15" max="45" step="0.1" value="24.8" readonly>
+                        <div class="help-text">Automatically calculated from height and weight</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="systolic_bp"><i class="fas fa-heartbeat"></i> Systolic BP (mmHg)</label>
+                        <input type="number" id="systolic_bp" name="systolic_bp" min="80" max="200" value="120" required>
+                        <div class="help-text">Upper blood pressure reading</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="diastolic_bp"><i class="fas fa-heartbeat"></i> Diastolic BP (mmHg)</label>
+                        <input type="number" id="diastolic_bp" name="diastolic_bp" min="50" max="130" value="80" required>
+                        <div class="help-text">Lower blood pressure reading</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="blood_sugar"><i class="fas fa-tint"></i> Blood Sugar (mg/dL)</label>
+                        <input type="number" id="blood_sugar" name="blood_sugar" min="60" max="300" step="0.1" value="90" required>
+                        <div class="help-text">Fasting blood glucose level</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="heart_rate"><i class="fas fa-heart"></i> Heart Rate (bpm)</label>
+                        <input type="number" id="heart_rate" name="heart_rate" min="50" max="150" value="75" required>
+                        <div class="help-text">Resting heart rate per minute</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="parity"><i class="fas fa-baby"></i> Parity</label>
+                        <select id="parity" name="parity" required>
+                            <option value="0">0 (First pregnancy)</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5+</option>
+                        </select>
+                        <div class="help-text">Number of previous births</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="gestational_age"><i class="fas fa-calendar-alt"></i> Gestational Age (weeks)</label>
+                        <input type="number" id="gestational_age" name="gestational_age" min="4" max="42" step="0.1" value="30" required>
+                        <div class="help-text">Current pregnancy duration in weeks</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="education"><i class="fas fa-graduation-cap"></i> Education Level</label>
+                        <select id="education" name="education" required>
+                            <option value="Primary">Primary</option>
+                            <option value="Secondary" selected>Secondary</option>
+                            <option value="Higher">Higher</option>
+                        </select>
+                        <div class="help-text">Highest level of education completed</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="residence"><i class="fas fa-home"></i> Residence</label>
+                        <select id="residence" name="residence" required>
+                            <option value="Urban" selected>Urban</option>
+                            <option value="Rural">Rural</option>
+                        </select>
+                        <div class="help-text">Type of residential area</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="anc_visits"><i class="fas fa-user-md"></i> ANC Visits</label>
+                        <input type="number" id="anc_visits" name="anc_visits" min="0" max="15" value="4" required>
+                        <div class="help-text">Number of antenatal care visits</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="insurance"><i class="fas fa-shield-alt"></i> Health Insurance</label>
+                        <select id="insurance" name="insurance" required>
+                            <option value="1" selected>Yes</option>
+                            <option value="0">No</option>
+                        </select>
+                        <div class="help-text">Health insurance coverage status</div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="submit-btn">
+                    <i class="fas fa-search"></i> Assess Risk Level
+                </button>
+            </form>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing maternal health data...</p>
+            </div>
+            
+            <div class="result" id="result">
+                <h3 id="resultTitle">Risk Assessment Result</h3>
+                <div class="result-plot" id="resultPlot"></div>
+                <div class="interpretation" id="interpretation"></div>
+                <div id="timestamp"></div>
+            </div>
+            
+            <div class="quick-links">
+                <a href="/metrics" class="quick-link" target="_blank">
+                    <i class="fas fa-chart-bar"></i> Model Performance
+                </a>
+                <a href="/about" class="quick-link">
+                    <i class="fas fa-info"></i> About This Tool
+                </a>
+            </div>
+        </div>
+        
+        <div id="information" class="tab-content">
+            <div class="info-section">
+                <h3><i class="fas fa-lightbulb"></i> Understanding Maternal Health Risk Assessment</h3>
+                <div class="info-grid">
+                    <div class="info-card">
+                        <h4><i class="fas fa-check-circle" style="color: #2ecc71;"></i> Low Risk</h4>
+                        <p>Normal pregnancy progression with minimal complications expected. Continue regular prenatal care and maintain healthy lifestyle habits.</p>
+                    </div>
+                    <div class="info-card">
+                        <h4><i class="fas fa-exclamation-triangle" style="color: #f39c12;"></i> Medium Risk</h4>
+                        <p>Some risk factors present that require closer monitoring. Additional prenatal visits and lifestyle modifications may be recommended.</p>
+                    </div>
+                    <div class="info-card">
+                        <h4><i class="fas fa-exclamation-circle" style="color: #e74c3c;"></i> High Risk</h4>
+                        <p>Multiple risk factors detected requiring specialized care. Immediate consultation with maternal-fetal medicine specialist recommended.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="info-section">
+                <h3><i class="fas fa-stethoscope"></i> Key Health Indicators</h3>
+                <div class="info-grid">
+                    <div class="info-card">
+                        <h4><i class="fas fa-heartbeat"></i> Blood Pressure</h4>
+                        <p>Normal: <120/80 mmHg<br>High: ≥140/90 mmHg<br>Elevated blood pressure increases pregnancy complications risk.</p>
+                    </div>
+                    <div class="info-card">
+                        <h4><i class="fas fa-tint"></i> Blood Sugar</h4>
+                        <p>Normal: 70-100 mg/dL<br>Diabetes: ≥126 mg/dL<br>Gestational diabetes affects both mother and baby.</p>
+                    </div>
+                    <div class="info-card">
+                        <h4><i class="fas fa-weight"></i> BMI</h4>
+                        <p>Normal: 18.5-24.9<br>Overweight: 25-29.9<br>Obese: ≥30<br>Extreme BMI values increase pregnancy risks.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Auto-calculate BMI
+        function calculateBMI() {
+            const height = parseFloat(document.getElementById('height').value) / 100; // Convert to meters
+            const weight = parseFloat(document.getElementById('weight').value);
+            
+            if (height && weight) {
+                const bmi = weight / (height * height);
+                document.getElementById('bmi').value = bmi.toFixed(1);
+            }
+        }
+        
+        document.getElementById('height').addEventListener('input', calculateBMI);
+        document.getElementById('weight').addEventListener('input', calculateBMI);
+        
+        // Tab switching
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        // Form submission
+        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+            
+            // Collect form data
+            const formData = new FormData(this);
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                // Hide loading
+                document.getElementById('loading').style.display = 'none';
+                
+                if (data.error) {
+                    showResult('Error: ' + data.error, '', '', 'high-risk');
+                } else {
+                    const riskLevel = data.risk_level;
+                    const confidence = (data.confidence * 100).toFixed(1);
+                    
+                    let resultClass = 'low-risk';
+                    if (riskLevel === 'Medium') resultClass = 'medium-risk';
+                    if (riskLevel === 'High') resultClass = 'high-risk';
+                    
+                    const plotHtml = data.plot ? `<img src="data:image/png;base64,${data.plot}" alt="Risk Assessment Visualization">` : '';
+                    
+                    showResult(
+                        `Risk Level: ${riskLevel} (${confidence}% confidence)`,
+                        plotHtml,
+                        data.interpretation,
+                        resultClass,
+                        data.timestamp
+                    );
+                }
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                showResult('Error: Failed to get prediction', '', 'Please try again later.', 'high-risk');
+            }
+        });
+        
+        function showResult(title, plot, interpretation, className, timestamp = '') {
+            const resultDiv = document.getElementById('result');
+            document.getElementById('resultTitle').textContent = title;
+            document.getElementById('resultPlot').innerHTML = plot;
+            document.getElementById('interpretation').textContent = interpretation;
+            document.getElementById('timestamp').textContent = timestamp ? `Assessment completed: ${timestamp}` : '';
+            
+            resultDiv.className = 'result ' + className;
+            resultDiv.style.display = 'block';
+            
+            // Scroll to result
+            resultDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Initialize BMI calculation
+        calculateBMI();
+    </script>
+</body>
+</html>
